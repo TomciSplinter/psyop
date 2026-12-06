@@ -8,10 +8,11 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="PSYOP">
 <meta property="og:description" content="Nothing is real. Wear the hat.">
-<meta property="og:image" content="og.jpg">
+<meta property="og:url" content="https://psyopcat.com/">
+<meta property="og:image" content="https://psyopcat.com/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PSYOP">
-<meta name="twitter:image" content="og.jpg">
+<meta name="twitter:image" content="https://psyopcat.com/og.jpg">
 <meta name="theme-color" content="#008080">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -139,7 +140,23 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-acti
 .dlg .btn{min-width:86px}
 
 /* ---------- loader: the desktop before the feed ---------- */
-.gate{position:fixed;inset:0;z-index:9;background:var(--teal);transition:opacity .5s}
+.gate{position:fixed;inset:0;z-index:9;background:#04040c;transition:opacity .5s,background .8s;overflow:hidden}
+.gate.live{background:transparent}
+.gate #snow{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.9;transition:opacity .8s}
+.gate.live #snow{opacity:.3;mix-blend-mode:screen}
+.gate .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);pointer-events:none}
+.gate .sig{position:absolute;left:var(--edge);top:calc(var(--edge) + env(safe-area-inset-top));font:22px/1 var(--osd);color:#fff;text-shadow:2px 2px 0 #000,0 0 6px #000;animation:sigblink 1s steps(1) infinite}
+.gate.live .sig{color:#6dffb5;animation:none}
+@keyframes sigblink{50%{opacity:.25}}
+.gate .gl{position:absolute;left:0;right:0;top:calc(50% - 150px);text-align:center;font:italic 700 clamp(56px,13vw,132px)/1 Tinos,"Times New Roman",serif;color:#fff;letter-spacing:.01em;pointer-events:none;text-shadow:-4px 0 #ff2a6d,4px 3px #2a5bff;animation:gjit 2.6s steps(1) infinite}
+.gate .gl::before,.gate .gl::after{content:"PSYOP";position:absolute;left:0;right:0;top:0}
+.gate .gl::before{color:#6dffb5;clip-path:inset(18% 0 62% 0);animation:gsl1 1.7s steps(1) infinite}
+.gate .gl::after{color:#ff4fd8;clip-path:inset(64% 0 14% 0);animation:gsl2 2.3s steps(1) infinite}
+@keyframes gjit{0%,100%{transform:none}7%{transform:translateX(-7px) skewX(-6deg)}9%{transform:translateX(5px)}11%{transform:none}52%{transform:translateX(9px) skewX(8deg)}54%{transform:none}80%{transform:translateY(-3px)}82%{transform:none}}
+@keyframes gsl1{0%,100%{transform:translateX(0);opacity:0}10%{transform:translateX(-22px);opacity:.9}14%{transform:translateX(16px);opacity:.9}18%{opacity:0}60%{transform:translateX(30px);opacity:.8;clip-path:inset(40% 0 44% 0)}64%{opacity:0}}
+@keyframes gsl2{0%,100%{transform:translateX(0);opacity:0}30%{transform:translateX(26px);opacity:.9}35%{transform:translateX(-14px);opacity:.9}38%{opacity:0}75%{transform:translateX(-34px);opacity:.8;clip-path:inset(8% 0 80% 0)}79%{opacity:0}}
+.gate .dlg{top:calc(50% + 10px)!important;transform:translate(-50%,0)!important}
+@media (prefers-reduced-motion:reduce){.gate .gl,.gate .gl::before,.gate .gl::after,.gate .sig{animation:none}}
 .gate.off{opacity:0;pointer-events:none}
 .gate .dlg{position:absolute}
 .gate h2{font:700 12px/1.4 var(--ui)}
@@ -243,6 +260,10 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-acti
 </div>
 
 <div class="gate" id="gate">
+  <canvas id="snow" width="192" height="108" aria-hidden="true"></canvas>
+  <div class="scan" aria-hidden="true"></div>
+  <div class="sig" id="sig" aria-hidden="true">NO SIGNAL</div>
+  <div class="gl" aria-hidden="true">PSYOP</div>
   <div class="win dlg" role="dialog" aria-labelledby="gate-t">
     <div class="tb"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 17.5 16l-2.5 2-5-1-5 1-2.5-2z" fill="#d9dde6" stroke="#000"/></svg><b id="gate-t">psyop.exe</b></div>
     <div class="body">
@@ -254,7 +275,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-acti
         <p class="err" id="err">This browser can't show the 3D feed. Try a recent Chrome, Safari or Firefox with hardware acceleration on.</p>
       </div>
     </div>
-    <div class="row" id="grow" hidden><button class="btn" id="enter" type="button">Watch</button><button class="btn" id="enterq" type="button">Watch without sound</button></div>
+    <div class="row" id="grow" hidden><button class="btn" id="enter" type="button">Start</button></div>
     <div class="row" id="gretry" hidden><button class="btn" id="retry" type="button">Try again</button></div>
     <p class="sr" id="prog" aria-live="polite">Loading</p>
   </div>

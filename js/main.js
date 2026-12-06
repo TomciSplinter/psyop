@@ -92,7 +92,7 @@ async function load() {
   director.intro(0); director.update(.016); stage.update(.016, 0); world.update(.016, 0);
   post.render(world.scene, world.cam, 0); tick();
   setProgress(1); prog.textContent = 'Ready'; ready = true;
-  gmsg.textContent = "They don't want you to see this."; psub.textContent = 'Footage from camera 03 is ready.'; $('.pbar').style.display = 'none'; grow.hidden = false; $('#enter').focus({ preventScroll: true });
+  gmsg.textContent = "They don't want you to see this."; psub.textContent = 'Footage from camera 03 is ready.'; $('.pbar').style.display = 'none'; grow.hidden = false; gate.classList.add('live'); $('#sig').textContent = 'SIGNAL FOUND  CAM 03'; $('#enter').focus({ preventScroll: true });
   requestAnimationFrame(frame);
 }
 if (renderer) load().catch(e => fail(e, 'It stopped while loading. Check your connection, then try again.'));
@@ -128,7 +128,7 @@ function begin(quiet) {
   setTimeout(() => { osd.classList.add('on'); }, 900);
   setTimeout(() => { ui.classList.add('on'); }, 2600);
 }
-$('#enter').onclick = () => begin(false); $('#enterq').onclick = () => begin(true);
+$('#enter').onclick = () => begin(false);
 
 function setStation(i, force) {
   if (state !== 'live') return; i = clamp(i, 0, 2); if (i === station && !force) return;
@@ -218,7 +218,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) sound
 const _h = new THREE.Vector3(); const two = n => String(n).padStart(2, '0');
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(window.PSY_DTMAX || .05, Math.max(0, (now - last) / 1000)); last = now; if (state === 'gate') return;
+  const dt = Math.min(window.PSY_DTMAX || .05, Math.max(0, (now - last) / 1000)); last = now;
+  if (state === 'gate') { // behind the start dialog: the feed, badly tuned
+    if (!ready) return; T += dt; SHARED.uTime.value = T; stage.update(dt, T); world.update(dt, T);
+    const k = reduce ? .25 : 1, U = post.U; U.uGlitch.value = (.3 + .7 * Math.pow(Math.max(0, Math.sin(T * 1.9) * Math.sin(T * 5.3)), 2)) * k; U.uTrip.value = (.3 + .14 * Math.sin(T * .7)) * k; U.uExpo.value = world.mood.expo * .8;
+    post.render(world.scene, world.cam, T); return;
+  }
   T += dt; tS += dt; frameN++; perf(dt); SHARED.uTime.value = T;
   glitch = Math.max(0, glitch - dt * 1.4);
   if (state === 'intro') {
