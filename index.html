@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PSYOP</title>
+<meta name="description" content="PSYOP: a cat in a tinfoil hat on an endless checkerboard, the only one in the row without a string.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PSYOP">
+<meta property="og:description" content="Nothing is real. Wear the hat.">
+<meta property="og:image" content="og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PSYOP">
+<meta name="twitter:image" content="og.jpg">
+<meta name="theme-color" content="#008080">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/tinos-400i.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/vt323.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* VOICE: deadpan and paranoid; short lower-case lines, like captions on a tape somebody leaked.
+   IDEA: surveillance footage of a dream, watched on an old office computer.
+   PICTURE: full-screen WebGL feed: a mirror checkerboard above the clouds, camera-headed monks hanging on red strings
+            from two machine hands in the sky, gold bitcoin signs, and one cat in a foil hat with no string.
+   COLOUR and TYPE: the feed carries the colour (hard blue, saffron, red string). The interface is grey 1995 office
+            software: system sans for chrome, Times italic for the captions burned into the tape, a VCR face for the counter.
+   LAYOUT: the feed fills the screen. Counter and title top-left, captions low and centred, windows open on the right
+            (below, on a phone), and a taskbar along the bottom is the menu. */
+@font-face{font-family:Tinos;font-style:italic;font-weight:400;src:url(fonts/tinos-400i.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Tinos;font-style:italic;font-weight:700;src:url(fonts/tinos-700i.woff2) format('woff2');font-display:swap}
+@font-face{font-family:VT323;src:url(fonts/vt323.woff2) format('woff2');font-display:swap}
+:root{color-scheme:light;--face:#c0c0c0;--hi:#fff;--lt:#dfdfdf;--sh:#808080;--dk:#0a0a0a;--navy:#000080;--sky:#1084d0;--teal:#008080;--tip:#ffffe1;--red:#ff1a2a;
+  --ui:Tahoma,Verdana,"Segoe UI","DejaVu Sans",Arial,sans-serif;--serif:Tinos,"Times New Roman",Times,serif;--osd:VT323,"Courier New",monospace;--mono:"Courier New",Courier,monospace;
+  --bar:44px;--edge:clamp(10px,2.4vw,26px);
+  --raised:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt);
+  --sunken:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk);
+  --field:inset -1px -1px var(--lt),inset 1px 1px var(--sh),inset -2px -2px var(--hi),inset 2px 2px var(--dk)}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;background:#000;color:#000;overflow:hidden;font:12px/1.35 var(--ui);overscroll-behavior:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.flash{position:fixed;inset:0;z-index:8;background:#fff;opacity:0;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- 1995 chrome ---------- */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:5px 14px;border:0;background:var(--face);box-shadow:var(--raised);color:#000;font:12px/1 var(--ui);text-decoration:none;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none}
+.btn:active,.btn[aria-pressed=true]{box-shadow:var(--sunken);padding:6px 13px 4px 15px}
+.btn[aria-pressed=true]{font-weight:700;background:repeating-conic-gradient(var(--face) 0 25%,#fff 0 50%) 0 0/2px 2px}
+.btn:focus-visible{outline:1px dotted #000;outline-offset:-5px}
+.btn[disabled],.btn[aria-disabled=true]{color:var(--sh);text-shadow:1px 1px 0 #fff;cursor:default}
+.btn svg{width:14px;height:14px;flex:none}
+.win{position:absolute;display:flex;flex-direction:column;padding:3px;background:var(--face);box-shadow:var(--raised),4px 4px 0 #0006;color:#000}
+.tb{display:flex;align-items:center;gap:6px;height:24px;padding:0 3px 0 6px;background:linear-gradient(90deg,var(--navy),var(--sky));color:#fff;font:700 12px/1 var(--ui)}
+.tb b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700}
+.tb svg{width:14px;height:14px;flex:none}
+.x{width:22px;height:20px;min-height:0;padding:0;font:700 12px/1 var(--ui)}
+.x:active{padding:1px 0 0 1px}
+.mb{display:flex;gap:12px;padding:4px 7px 3px;color:#000}
+.mb u{text-decoration:underline}
+.field{background:#fff;box-shadow:var(--field)}
+.row{display:flex;gap:6px;flex-wrap:wrap;padding:7px 3px 4px;justify-content:flex-end}
+
+/* ---------- burned into the tape: counter, title, captions ---------- */
+.osd{position:fixed;left:var(--edge);top:calc(var(--edge) + env(safe-area-inset-top));z-index:6;display:flex;gap:14px;font:22px/1 var(--osd);color:#fff;text-shadow:2px 2px 0 #000,0 0 6px #000;pointer-events:none;opacity:0;transition:opacity .8s}
+.osd.on{opacity:1}
+.rec i{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:rec 1.2s steps(2) infinite}
+@keyframes rec{50%{opacity:.15}}
+.ui{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity 1s}
+.ui.on{opacity:1}
+.logo{position:absolute;left:var(--edge);top:calc(var(--edge) + 28px + env(safe-area-inset-top));color:#fff}
+.logo h1{font:italic 700 clamp(44px,7vw,86px)/.86 var(--serif);letter-spacing:-.02em;text-shadow:3px 0 0 #1b3bff,-3px 0 0 var(--red),0 4px 18px #000a;transform:skewX(-4deg);transform-origin:0 100%}
+.logo p{margin-top:8px;font:italic 400 clamp(16px,1.9vw,23px)/1 var(--serif);text-shadow:0 0 10px #1b3bff,1px 1px 0 #000}
+.cap{position:absolute;left:50%;bottom:calc(var(--bar) + clamp(54px,9vh,96px) + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,820px);text-align:center;color:#fff;
+  font:italic 400 clamp(22px,3.3vw,40px)/1.16 var(--serif);text-shadow:0 0 14px #1b3bff,0 0 3px #000,2px 2px 0 #000b;text-wrap:balance}
+.cap:empty{display:none}
+.cap::after{content:"";display:inline-block;width:.45em;height:.06em;margin-left:.08em;background:#fff;box-shadow:0 0 8px #1b3bff;animation:rec 1s steps(2) infinite}
+.pips{position:absolute;left:50%;bottom:calc(var(--bar) + clamp(26px,4.6vh,48px) + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:7px;list-style:none;padding:0;transition:opacity .4s}
+.pips li{width:9px;height:9px;background:#0007;box-shadow:0 0 0 1px #fff}
+.pips li.on{background:#fff;box-shadow:0 0 0 1px #fff,0 0 10px #6f8cff}
+.hint{position:absolute;left:50%;bottom:calc(var(--bar) + 6px + env(safe-area-inset-bottom));transform:translateX(-50%);font:19px/1 var(--osd);color:#fff;text-shadow:2px 2px 0 #000;white-space:nowrap;transition:opacity .4s}
+.hint .t-touch{display:none}
+@media (pointer:coarse){.hint .t-mouse{display:none}.hint .t-touch{display:inline}}
+.ui.used .hint{opacity:0}
+.ui.side .pips,.ui.side .hint{opacity:0}
+/* what the cat says: a tooltip */
+.bubble{position:fixed;left:0;top:0;z-index:7;pointer-events:none;padding:4px 8px 5px;background:var(--tip);border:1px solid #000;box-shadow:2px 2px 0 #0007;color:#000;font:13px/1.2 var(--ui);white-space:nowrap;opacity:0;transform:translate(-12%,-100%) scale(.7);transform-origin:12% 100%;transition:opacity .12s,transform .16s}
+.bubble::after{content:"";position:absolute;left:14px;bottom:-7px;width:11px;height:11px;background:var(--tip);border:solid #000;border-width:0 1px 1px 0;transform:rotate(45deg) skew(12deg,12deg)}
+.bubble.on{opacity:1;transform:translate(-12%,-100%) scale(1)}
+
+/* ---------- windows ---------- */
+#file,#proof{right:var(--edge);top:50%;width:min(390px,36vw);transform:translate(24px,-54%);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .25s,visibility 0s .25s}
+#file.on,#proof.on{opacity:1;visibility:visible;pointer-events:auto;transform:translate(0,-54%);transition:opacity .2s,transform .25s,visibility 0s}
+.note{padding:10px 12px 12px;font:13px/1.5 var(--mono);color:#000;max-height:min(52vh,430px);overflow:auto}
+.note p{margin-bottom:.9em}
+.note dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px}
+.note dt{color:#555}
+.note dd{overflow-wrap:anywhere}
+.shot{position:relative;aspect-ratio:1;background:#000 center/cover no-repeat;overflow:hidden}
+.shot::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000018 2px 3px);pointer-events:none}
+.shot.roll{animation:roll .28s steps(4)}
+@keyframes roll{0%{transform:translateY(-14%);filter:contrast(1.6) saturate(0)}60%{transform:translateY(6%)}100%{transform:none}}
+.capline{display:flex;align-items:center;gap:6px;padding:6px 2px 2px}
+.capline p{flex:1;padding:6px 8px;font:13px/1.25 var(--ui);min-height:30px}
+.capline .btn{min-width:40px;padding:5px 8px}
+.capline .btn:active{padding:6px 7px 4px 9px}
+
+/* ---------- taskbar + start menu ---------- */
+.bar{position:absolute;left:0;right:0;bottom:0;height:calc(var(--bar) + env(safe-area-inset-bottom));padding:4px 4px calc(4px + env(safe-area-inset-bottom));display:flex;align-items:stretch;gap:4px;background:var(--face);box-shadow:inset 0 1px 0 var(--lt),inset 0 2px 0 var(--hi);pointer-events:auto}
+.bar .btn{min-height:0;height:100%}
+#start{padding:0 9px 0 6px;font-weight:700;gap:5px}
+#start:active,#start[aria-expanded=true]{box-shadow:var(--sunken);padding:1px 8px 0 7px}
+#start svg{width:20px;height:20px}
+.tasks{flex:1;display:flex;gap:3px}
+.tasks .btn{flex:1 1 0;max-width:170px;justify-content:flex-start;padding:0 8px;overflow:hidden}
+.tasks .btn[aria-pressed=true]{padding:1px 7px 0 9px}
+.tasks .btn span{overflow:hidden;text-overflow:ellipsis}
+.tray{display:flex;align-items:center;gap:2px;padding:0 8px 0 4px;box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh)}
+.tray .ico{width:30px;height:100%;display:grid;place-items:center;border:0;background:none;padding:0;color:#000;cursor:pointer}
+.tray .ico[aria-disabled=true]{color:var(--sh);cursor:default}
+.tray .ico svg{width:16px;height:16px}
+#snd .off{display:none}#snd[aria-pressed=false] .on{display:none}#snd[aria-pressed=false] .off{display:inline}
+#clock{padding-left:5px;font:12px/1 var(--ui);white-space:nowrap}
+.menu{position:absolute;left:2px;bottom:calc(var(--bar) + env(safe-area-inset-bottom) - 2px);width:216px;display:flex;padding:3px;background:var(--face);box-shadow:var(--raised),4px 4px 0 #0006;pointer-events:auto}
+.menu[hidden]{display:none}
+.menu .side{width:26px;background:linear-gradient(0deg,var(--navy),var(--sky));color:#fff;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.menu .side b{writing-mode:vertical-rl;transform:rotate(180deg);font:italic 700 19px/1 var(--serif);letter-spacing:.02em}
+.menu ul{flex:1;list-style:none;padding:0}
+.menu li.sep{height:2px;margin:3px 2px;box-shadow:inset 0 1px var(--sh),inset 0 -1px var(--hi)}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:4px 10px;border:0;background:none;color:#000;font:12px/1.1 var(--ui);text-align:left;text-decoration:none;cursor:pointer}
+.mi:hover,.mi:focus-visible{background:var(--navy);color:#fff;outline:0}
+.mi[aria-disabled=true]{color:var(--sh);text-shadow:1px 1px 0 #fff;cursor:default}
+.mi[aria-disabled=true]:hover{background:none;color:var(--sh)}
+.mi svg{width:20px;height:20px;flex:none}
+.dlg{left:50%;top:44%;transform:translate(-50%,-50%);width:min(360px,90vw);pointer-events:auto}
+.dlg[hidden]{display:none}
+.dlg .body{display:flex;gap:14px;align-items:flex-start;padding:16px 12px 8px;font:12px/1.45 var(--ui)}
+.dlg .body svg{width:34px;height:34px;flex:none}
+.dlg .row{justify-content:center;padding-bottom:9px}
+.dlg .btn{min-width:86px}
+
+/* ---------- loader: the desktop before the feed ---------- */
+.gate{position:fixed;inset:0;z-index:9;background:var(--teal);transition:opacity .5s}
+.gate.off{opacity:0;pointer-events:none}
+.gate .dlg{position:absolute}
+.gate h2{font:700 12px/1.4 var(--ui)}
+.gate .body div{flex:1}
+.gate .body p{margin-top:3px}
+.pbar{height:20px;margin-top:11px;padding:3px;display:flex}
+.pbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--navy) 0 10px,#0000 10px 12px);transition:width .2s}
+.gate .err{display:none;margin-top:8px}
+.gate .row[hidden]{display:none}
+
+/* ---------- phones ---------- */
+@media (max-width:760px){
+  :root{--bar:46px}
+  .osd{font-size:19px;gap:10px}
+  .logo{top:calc(var(--edge) + 24px + env(safe-area-inset-top))}
+  #file,#proof{left:8px;right:8px;top:auto;bottom:calc(var(--bar) + 10px + env(safe-area-inset-bottom));width:auto;transform:translateY(16px)}
+  #file.on,#proof.on{transform:none}
+  .note{max-height:30vh;font-size:12.5px;padding:8px 10px 10px}
+  #proof .shot{width:min(100%,30vh);margin:0 auto}
+  .ui.side .cap{display:none}
+  .ui.side .logo{opacity:.0;transition:opacity .3s}
+  .tasks .btn{padding:0 6px;justify-content:center}
+  .tasks .btn svg{display:none}
+  #start{padding:0 7px 0 5px}
+  #clock{display:none}
+  .tray{padding:0 2px}
+}
+@media (max-width:380px){#start span{display:none}}
+@media (min-width:761px) and (max-height:620px){.note{max-height:44vh}#proof{width:min(300px,30vw)}}
+@media (prefers-reduced-motion:reduce){.rec i,.cap::after,.shot.roll{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-label="A cat in a tinfoil hat on a mirror-polished checkerboard. Behind him, robot monks in orange robes hang on red strings from two giant machine hands in the sky."></canvas>
+<div class="flash" id="flash" aria-hidden="true"></div>
+<div class="osd" id="osd" aria-hidden="true"><span class="rec"><i></i>REC</span><span>CAM 03</span><span id="tc">00:00:00:00</span></div>
+<div class="bubble" id="bubble" aria-hidden="true"></div>
+
+<div class="ui" id="ui">
+  <header class="logo"><h1>PSYOP</h1><p>nothing is real</p></header>
+  <p class="cap" id="cap" aria-live="polite"></p>
+  <ol class="pips" id="pips" aria-hidden="true"></ol>
+  <p class="hint" id="hint" aria-hidden="true"><span class="t-mouse">scroll to keep watching</span><span class="t-touch">swipe up to keep watching</span></p>
+
+  <section class="win" id="file" aria-labelledby="file-t" aria-hidden="true">
+    <div class="tb"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#fff" stroke="#000" d="M3.5 1.5h7l2 2v11h-9z"/><path stroke="#000080" d="M5 6h6M5 8h6M5 10h4"/></svg><b id="file-t">psyop.txt - Notepad</b><button class="btn x" type="button" data-close aria-label="Close and go back to the feed">×</button></div>
+    <div class="mb" aria-hidden="true"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>S</u>earch</span><span><u>H</u>elp</span></div>
+    <div class="field note">
+      <p>he used to stand in the row. same robe, same string, same signal as everyone else.</p>
+      <p>then a sheet of kitchen foil blew across the tiles and landed on his head. the signal stopped. he looked up, and saw the hands.</p>
+      <p>now he wears a suit, keeps the hat on, and tells anyone who will listen. $PSYOP is his coin.</p>
+      <dl>
+        <dt>subject</dt><dd>the cat</dd>
+        <dt>hat</dt><dd>aluminium foil, one layer</dd>
+        <dt>string</dt><dd>cut</dd>
+        <dt>status</dt><dd>awake</dd>
+        <dt>contract</dt><dd id="ca">coming soon</dd>
+      </dl>
+    </div>
+    <div class="row"><button class="btn" id="copy" type="button" disabled>Copy contract</button><a class="btn" id="xbtn" aria-disabled="true">Open X</a></div>
+  </section>
+
+  <section class="win" id="proof" aria-labelledby="proof-t" aria-hidden="true">
+    <div class="tb"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" fill="#fff" stroke="#000"/><path fill="#1084d0" d="M3 4h10v5H3z"/><path fill="#0a0" d="M3 12l3-4 2 2 2-3 3 5z"/></svg><b id="proof-t">proof_1.jpg - Viewer</b><button class="btn x" type="button" data-close aria-label="Close and go back to the feed">×</button></div>
+    <div class="field" style="padding:3px;margin-top:3px"><div class="shot" id="shot" role="img"></div></div>
+    <div class="capline"><button class="btn" id="prev" type="button" aria-label="Previous picture">&lt;</button><p class="field" id="shotcap"></p><button class="btn" id="next" type="button" aria-label="Next picture">&gt;</button></div>
+  </section>
+
+  <div class="menu" id="menu" hidden>
+    <div class="side" aria-hidden="true"><b>Psyop 95</b></div>
+    <ul>
+      <li><a class="mi" id="m-buy" aria-disabled="true"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#ffb81f" stroke="#000"/><path d="M8 5.5h3a2 2 0 0 1 0 4H8zm0 4h3.5a2.2 2.2 0 0 1 0 4.5H8zM9 4v1.5M11 4v1.5M9 14v1.5M11 14v1.5" fill="none" stroke="#000" stroke-width="1.3"/></svg><span id="m-buy-t">Buy $PSYOP (soon)</span></a></li>
+      <li><button class="mi" id="m-copy" type="button" aria-disabled="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#fff" stroke="#000" d="M7.5 6.5h8v10h-8z"/><path fill="#fff" stroke="#000" d="M4.5 3.5h8v10h-8z"/></svg><span>Copy contract</span></button></li>
+      <li><a class="mi" id="m-x" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.9-6.4L6.3 22H3.2l7.3-8.3L1 2h6.3l4.4 5.9zm-1.1 18h1.7L6.3 3.9H4.5z"/></svg><span>Open X</span></a></li>
+      <li class="sep" role="separator"></li>
+      <li><button class="mi" id="m-file" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#fff" stroke="#000" d="M4.5 2.5h8l3 3v12h-11z"/><path stroke="#000080" d="M7 8h6M7 10.5h6M7 13h4"/></svg><span>Read the file</span></button></li>
+      <li><button class="mi" id="m-off" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="11" fill="#008080" stroke="#000"/><path stroke="#000" d="M7 17.5h6"/><circle cx="10" cy="9" r="3" fill="none" stroke="#fff" stroke-width="1.4"/><path stroke="#fff" stroke-width="1.4" d="M10 5v4"/></svg><span>Shut down…</span></button></li>
+    </ul>
+  </div>
+
+  <div class="win dlg" id="nope" role="alertdialog" aria-labelledby="nope-t" hidden>
+    <div class="tb"><b id="nope-t">Shut down</b><button class="btn x" type="button" data-nope aria-label="Close">×</button></div>
+    <div class="body"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 32 30H2z" fill="#ffe14a" stroke="#000" stroke-width="2"/><path d="M17 12v9" stroke="#000" stroke-width="3"/><circle cx="17" cy="25" r="1.8"/></svg><p>The feed cannot be turned off. It was never on your screen.</p></div>
+    <div class="row"><button class="btn" type="button" data-nope>OK</button></div>
+  </div>
+
+  <nav class="bar" aria-label="Sections">
+    <button class="btn" id="start" type="button" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 17.5 16l-2.5 2-5-1-5 1-2.5-2z" fill="#d9dde6" stroke="#000"/><path d="M10 1.5 8 17M10 1.5l3 15.5M6.5 9l8 3M5 14l9-5" stroke="#6d7483" fill="none"/></svg><span>Psyop</span></button>
+    <div class="tasks">
+      <button class="btn" type="button" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="10" height="9" fill="#222" stroke="#000"/><path d="M11.5 7l3-2v6l-3-2z" fill="#888" stroke="#000"/><circle cx="4" cy="6" r="1" fill="#ff1a2a"/></svg><span>feed.exe</span></button>
+      <button class="btn" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#fff" stroke="#000" d="M3.5 1.5h7l2 2v11h-9z"/><path stroke="#000080" d="M5 6h6M5 8h6M5 10h4"/></svg><span>file.txt</span></button>
+      <button class="btn" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" fill="#fff" stroke="#000"/><path fill="#1084d0" d="M3 4h10v5H3z"/><path fill="#0a0" d="M3 12l3-4 2 2 2-3 3 5z"/></svg><span>proof.jpg</span></button>
+    </div>
+    <div class="tray">
+      <a class="ico" id="xlink" aria-disabled="true" aria-label="X: coming soon" title="X: coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.9-6.4L6.3 22H3.2l7.3-8.3L1 2h6.3l4.4 5.9zm-1.1 18h1.7L6.3 3.9H4.5z"/></svg></a>
+      <button class="ico" id="snd" type="button" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 6h3l4-3v10l-4-3H2z"/><path class="on" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" d="M11 5.5c1 .8 1 4.2 0 5M12.8 3.8c2 1.8 2 6.6 0 8.4"/><path class="off" fill="none" stroke="#c00" stroke-width="1.6" stroke-linecap="round" d="M11 6l4 4M15 6l-4 4"/></svg></button>
+      <span id="clock" aria-hidden="true">3:33 AM</span>
+    </div>
+  </nav>
+</div>
+
+<div class="gate" id="gate">
+  <div class="win dlg" role="dialog" aria-labelledby="gate-t">
+    <div class="tb"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 17.5 16l-2.5 2-5-1-5 1-2.5-2z" fill="#d9dde6" stroke="#000"/></svg><b id="gate-t">psyop.exe</b></div>
+    <div class="body">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3.5" y="5.5" width="27" height="19" fill="#c0c0c0" stroke="#000"/><rect x="6.5" y="8.5" width="21" height="13" fill="#000080"/><path d="M13 28.5h8M10 30.5h14" stroke="#000" stroke-width="2"/><path d="M11 18l4-5 3 3 2-3 4 5" fill="none" stroke="#6dffb5" stroke-width="1.6"/></svg>
+      <div>
+        <h2 id="gmsg">Tuning in to the feed…</h2>
+        <p id="psub">0%</p>
+        <div class="field pbar" aria-hidden="true"><i id="pfill"></i></div>
+        <p class="err" id="err">This browser can't show the 3D feed. Try a recent Chrome, Safari or Firefox with hardware acceleration on.</p>
+      </div>
+    </div>
+    <div class="row" id="grow" hidden><button class="btn" id="enter" type="button">Watch</button><button class="btn" id="enterq" type="button">Watch without sound</button></div>
+    <div class="row" id="gretry" hidden><button class="btn" id="retry" type="button">Try again</button></div>
+    <p class="sr" id="prog" aria-live="polite">Loading</p>
+  </div>
+</div>
+
+<script src="js/boot.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
